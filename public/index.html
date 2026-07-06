@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Security Dashboard</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="shield">🛡</span>
+    <div>
+      <h1>App Security Dashboard</h1>
+      <p class="sub">Static + AI-powered security audits for all your apps</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="btn-add" class="primary">+ Add App</button>
+    <button id="btn-settings" class="ghost">⚙ Settings</button>
+  </div>
+</header>
+
+<main>
+  <section id="apps-grid" class="grid"></section>
+  <section id="empty-state" class="empty hidden">
+    <div class="empty-card">
+      <div class="empty-icon">🛡</div>
+      <h2>No apps yet</h2>
+      <p>Add an app you've built — point at a local folder or connect any git repository — and run a full security audit.</p>
+      <button class="primary" onclick="openAddModal()">+ Add your first app</button>
+    </div>
+  </section>
+
+  <section id="report-panel" class="report hidden"></section>
+</main>
+
+<!-- Add app modal -->
+<div id="modal-add" class="modal-backdrop hidden">
+  <div class="modal">
+    <h2>Add an app</h2>
+    <label>App name</label>
+    <input id="add-name" type="text" placeholder="My Fitness App">
+    <label>Where is the code?</label>
+    <div class="seg">
+      <button data-type="local" class="seg-btn active">Local folder</button>
+      <button data-type="git" class="seg-btn">Git repository</button>
+    </div>
+    <label id="add-loc-label">Folder path</label>
+    <input id="add-location" type="text" placeholder="/Users/you/Projects/my-app">
+    <p class="hint" id="add-hint">Absolute path to the project folder on this Mac (~ works too).</p>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeModals()">Cancel</button>
+      <button class="primary" id="btn-add-confirm">Add App</button>
+    </div>
+    <p class="error hidden" id="add-error"></p>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div id="modal-settings" class="modal-backdrop hidden">
+  <div class="modal wide">
+    <h2>Settings</h2>
+    <p class="hint">Keys are stored only in <code>data/db.json</code> on this machine and sent only to the provider you choose.</p>
+
+    <label>Default AI provider for audits</label>
+    <select id="set-provider">
+      <option value="anthropic">Anthropic (Claude)</option>
+      <option value="openai">OpenAI</option>
+      <option value="google">Google (Gemini)</option>
+    </select>
+
+    <div class="settings-grid">
+      <div>
+        <label>Anthropic API key <span class="keystate" id="key-anthropic"></span></label>
+        <input id="set-anthropic-key" type="password" placeholder="sk-ant-…">
+        <label>Claude model</label>
+        <input id="set-anthropic-model" type="text">
+      </div>
+      <div>
+        <label>OpenAI API key <span class="keystate" id="key-openai"></span></label>
+        <input id="set-openai-key" type="password" placeholder="sk-…">
+        <label>OpenAI model</label>
+        <input id="set-openai-model" type="text">
+      </div>
+      <div>
+        <label>Google API key <span class="keystate" id="key-google"></span></label>
+        <input id="set-google-key" type="password" placeholder="AIza…">
+        <label>Gemini model</label>
+        <input id="set-google-model" type="text">
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeModals()">Cancel</button>
+      <button class="primary" id="btn-settings-save">Save Settings</button>
+    </div>
+    <p class="error hidden" id="settings-error"></p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

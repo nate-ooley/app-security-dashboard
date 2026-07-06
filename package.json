@@ -1,0 +1,14 @@
+{
+  "name": "app-security-dashboard",
+  "version": "1.0.0",
+  "description": "Local dashboard that registers your app repos and runs static + AI-powered security audits",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "express": "^4.21.2"
+  }
+}
