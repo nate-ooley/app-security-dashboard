@@ -234,4 +234,19 @@ document.querySelectorAll('.modal-backdrop').forEach(m => {
   m.addEventListener('click', e => { if (e.target === m) closeModals(); });
 });
 
-refresh();
+async function startDashboard() {
+  const token = new URLSearchParams(window.location.hash.slice(1)).get('token');
+  if (token) {
+    // The fragment is never sent to the server as a URL or retained in history.
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    await api('/api/session', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  }
+  await refresh();
+}
+
+startDashboard().catch(error => {
+  $('#btn-add').disabled = true;
+  $('#btn-settings').disabled = true;
+  $('#access-message').textContent = error.message;
+  $('#access-message').classList.remove('hidden');
+});

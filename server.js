@@ -7,12 +7,19 @@ const { execFileSync } = require('child_process');
 const store = require('./lib/store');
 const { runStaticScan } = require('./lib/scanner');
 const { runAiAudit } = require('./lib/ai');
+const { createAccess } = require('./lib/access');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('PORT must be an integer from 1 to 65535.');
 const REPOS_DIR = path.join(__dirname, 'repos');
+const access = createAccess({ port: PORT });
 
+app.use(access.requestBoundary);
 app.use(express.json({ limit: '2mb' }));
+app.post('/api/session', access.openSession);
+app.use('/api', access.requireSession);
+app.delete('/api/session', access.closeSession);
 app.use(express.static(path.join(__dirname, 'public')));
 
 let db = store.load();
@@ -45,7 +52,8 @@ function publicApp(a) {
 }
 
 function resolveAppRoot(a) {
-  if (a.source.type === 'local') return a.source.path;
+  if (a.source.type === 'local') return access.authorizeLocalRoot(a.source.path);
+  if (!/^[a-f0-9]{12}$/.test(a.id)) throw new Error('Invalid registered repository identity.');
   return path.join(REPOS_DIR, a.id);
 }
 
@@ -57,17 +65,18 @@ app.get('/api/apps', (req, res) => {
 
 app.post('/api/apps', (req, res) => {
   const { name, type, location } = req.body || {};
-  if (!name || !type || !location) return res.status(400).json({ error: 'name, type and location are required' });
+  if (typeof name !== 'string' || !name.trim() || !['git', 'local'].includes(type) || typeof location !== 'string' || !location.trim()) {
+    return res.status(400).json({ error: 'A name, local/git type and location are required.' });
+  }
 
   const id = crypto.randomBytes(6).toString('hex');
   const source = type === 'git'
     ? { type: 'git', url: location.trim() }
-    : { type: 'local', path: location.trim().replace(/^~(?=\/|$)/, process.env.HOME || '~') };
+    : { type: 'local', path: location.trim() };
 
   if (source.type === 'local') {
-    if (!fs.existsSync(source.path) || !fs.statSync(source.path).isDirectory()) {
-      return res.status(400).json({ error: `Folder not found: ${source.path}` });
-    }
+    try { source.path = access.authorizeLocalRoot(source.path); }
+    catch { return res.status(400).json({ error: 'Select a source folder within DASHBOARD_ALLOWED_ROOTS.' }); }
   } else {
     if (!/^(https?:\/\/|git@)[\w.@:\/\-~]+$/.test(source.url)) {
       return res.status(400).json({ error: 'That does not look like a valid git URL' });
@@ -204,6 +213,6 @@ app.post('/api/settings', (req, res) => {
   res.json({ ok: true });
 });
 
-app.listen(PORT, () => {
-  console.log(`App Security Dashboard running at http://localhost:${PORT}`);
+app.listen(PORT, '127.0.0.1', () => {
+  console.log(`App Security Dashboard sign-in: ${access.signInUrl}`);
 });

@@ -13,8 +13,34 @@ Every finding includes severity, confidence, the flagged file/line, a suggested 
 ```bash
 npm install
 npm start
-# open http://localhost:3000
+# open the sign-in link printed in the terminal
 ```
+
+The listener binds only to `127.0.0.1`. Each start prints a sign-in URL with a
+random launch token in its fragment. The page removes the fragment from browser
+history, exchanges it for an HttpOnly same-site session, then loads app data.
+Sessions expire after eight hours or when the process restarts. Treat the printed
+link like a password. An optional `DASHBOARD_ACCESS_TOKEN` must be at least 32
+characters; keep it in a server environment/secret store, never in source.
+
+Allow local source folders explicitly before starting, for example:
+
+```bash
+DASHBOARD_ALLOWED_ROOTS="/Users/you/Projects:/Users/you/OtherApps" npm start
+```
+
+Use the platform path-list separator (`:` on macOS/Linux). Every configured root
+must exist and be a directory. With no roots configured, local-folder scans are
+disabled; Git repo scans still work after sign-in. Local registration and every
+later scan resolve real paths and reject traversal, sibling-prefix matches, and
+symlinks outside the allowlist. Existing registered folders must also be allowed.
+
+The service refuses nonlocal sockets, unknown Host headers, foreign Origins and
+cross-origin browser requests. Changing `PORT` is supported; exposing the service
+through a reverse proxy or binding to a public interface is not supported.
+All app/report/settings/scan APIs require the session. Mutation requests also
+require an exact same-origin Origin header. Run `npm test` for isolated access
+regressions; the tests open no listener or provider connection.
 
 ## Setup
 
